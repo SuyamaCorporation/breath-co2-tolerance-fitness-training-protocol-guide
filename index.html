@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CO2耐性 呼吸法トレーニングガイド</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  .breath-circle { transition:all 1s ease-in-out; }
+  @keyframes expand { from{r:50} to{r:100} }
+  .fade-in { animation:fadeIn 0.4s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  .progress-step { transition:all 0.3s; }
+</style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+<div class="max-w-5xl mx-auto px-4 py-8">
+  <h1 class="text-3xl font-bold text-center mb-1 text-green-400">CO2耐性 呼吸法トレーニング</h1>
+  <p class="text-center text-gray-400 mb-6">BOLTスコア診断 → パーソナライズされたプロトコルで持久力を向上</p>
+
+  <!-- Mode Tabs -->
+  <div class="flex justify-center gap-3 mb-8" role="tablist">
+    <button onclick="showTab('bolt')" id="tabBolt" class="px-5 py-2 rounded-full bg-green-600 font-bold" role="tab" aria-selected="true">BOLTテスト</button>
+    <button onclick="showTab('protocol')" id="tabProtocol" class="px-5 py-2 rounded-full bg-gray-700 hover:bg-gray-600" role="tab" aria-selected="false">プロトコル</button>
+    <button onclick="showTab('guide')" id="tabGuide" class="px-5 py-2 rounded-full bg-gray-700 hover:bg-gray-600" role="tab" aria-selected="false">呼吸ガイド</button>
+    <button onclick="showTab('log')" id="tabLog" class="px-5 py-2 rounded-full bg-gray-700 hover:bg-gray-600" role="tab" aria-selected="false">ログ</button>
+  </div>
+
+  <!-- BOLT Test Tab -->
+  <div id="tabContentBolt" class="fade-in">
+    <div class="max-w-md mx-auto bg-gray-800 rounded-xl p-6 border border-green-700">
+      <h2 class="text-xl font-bold text-green-400 mb-3">BOLT（息止め時間テスト）</h2>
+      <div class="text-sm text-gray-300 mb-4 leading-relaxed">
+        <p class="mb-2">手順:</p>
+        <ol class="list-decimal list-inside space-y-1 text-gray-400">
+          <li>安静呼吸を2分間</li>
+          <li>通常の吐き出しの後、鼻をつまむ</li>
+          <li>最初に呼吸したい衝動が来るまでの時間を計測</li>
+          <li>強制的な息止めではなく、自然な衝動で止める</li>
+        </ol>
+      </div>
+
+      <div class="text-center mb-6">
+        <div id="boltTimer" class="text-6xl font-bold text-green-400 mb-2">0.0</div>
+        <div class="text-sm text-gray-400">秒</div>
+      </div>
+
+      <div class="flex gap-3 justify-center mb-4">
+        <button onclick="startBolt()" id="boltStartBtn" class="px-6 py-2 bg-green-600 hover:bg-green-500 rounded-lg font-bold" aria-label="BOLTテスト開始">▶ 開始</button>
+        <button onclick="stopBolt()" id="boltStopBtn" class="px-6 py-2 bg-red-600 hover:bg-red-500 rounded-lg font-bold disabled:opacity-40" disabled aria-label="停止">■ 停止</button>
+      </div>
+
+      <div id="boltResult" class="hidden bg-gray-700 rounded-lg p-4 text-center">
+        <div class="text-2xl font-bold text-green-400 mb-2" id="boltScore">-</div>
+        <div class="text-sm text-gray-300" id="boltInterpret"></div>
+        <div class="mt-3">
+          <label class="text-xs text-gray-400 block mb-1">BOLTスコアを手動入力</label>
+          <input type="number" id="boltManual" placeholder="秒数を入力" class="bg-gray-600 border border-gray-500 rounded px-3 py-1 text-sm w-32" aria-label="BOLTスコア手動入力">
+          <button onclick="setBoltManual()" class="ml-2 px-3 py-1 bg-green-700 rounded text-sm">設定</button>
+        </div>
+      </div>
+
+      <div class="mt-4 text-xs text-gray-500">
+        <div class="font-bold text-gray-400 mb-1">BOLTスコア解釈:</div>
+        <div>&lt;10秒: 非常に低い — 呼吸改善が最優先</div>
+        <div>10-20秒: 低い — 基礎トレーニング推奨</div>
+        <div>20-30秒: 普通 — 中級プロトコルで向上可能</div>
+        <div>30-40秒: 良好 — 高度なトレーニングで最大化</div>
+        <div>&gt;40秒: 優秀 — アスリートレベル</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Protocol Tab -->
+  <div id="tabContentProtocol" class="hidden fade-in">
+    <div class="mb-4 flex gap-3 justify-center">
+      <div>
+        <label class="text-sm text-gray-400 block mb-1">フィットネス目標</label>
+        <select id="fitnessGoal" class="bg-gray-700 border border-gray-600 rounded px-3 py-2" aria-label="フィットネス目標" onchange="renderProtocols()">
+          <option value="endurance">持久力向上</option>
+          <option value="sleep">睡眠改善</option>
+          <option value="stress">ストレス軽減</option>
+        </select>
+      </div>
+      <div>
+        <label class="text-sm text-gray-400 block mb-1">BOLTスコア</label>
+        <input type="number" id="boltInput" value="20" min="1" max="80" class="bg-gray-700 border border-gray-600 rounded px-3 py-2 w-20" aria-label="BOLTスコア入力" oninput="renderProtocols()">
+      </div>
+    </div>
+    <div id="protocolList" class="space-y-4"></div>
+  </div>
+
+  <!-- Guide Tab -->
+  <div id="tabContentGuide" class="hidden fade-in">
+    <div class="max-w-md mx-auto text-center">
+      <div class="mb-4">
+        <select id="breathSelect" class="bg-gray-700 border border-gray-600 rounded px-4 py-2" aria-label="呼吸法を選択" onchange="initBreath()">
+          <option value="box">ボックス呼吸（4-4-4-4）</option>
+          <option value="478">4-7-8 呼吸</option>
+          <option value="buteyko">ブテイコ鼻呼吸</option>
+          <option value="coherent">コヒーレント呼吸（5-5）</option>
+        </select>
+      </div>
+
+      <!-- Animation Circle -->
+      <div class="relative mb-6 mx-auto" style="width:220px;height:220px;">
+        <svg width="220" height="220" class="absolute top-0 left-0">
+          <circle cx="110" cy="110" r="90" fill="none" stroke="#374151" stroke-width="8"/>
+          <circle id="breathCircleAnim" cx="110" cy="110" r="50" fill="rgba(16,185,129,0.15)" stroke="#10b981" stroke-width="4"/>
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center">
+          <div id="breathPhase" class="text-2xl font-bold text-green-400">準備</div>
+          <div id="breathCount" class="text-4xl font-bold text-white mt-1">-</div>
+          <div id="breathCycle" class="text-xs text-gray-400 mt-1">サイクル: 0</div>
+        </div>
+      </div>
+
+      <div class="flex gap-3 justify-center mb-4">
+        <button onclick="startBreath()" id="breathStartBtn" class="px-6 py-2 bg-green-600 hover:bg-green-500 rounded-lg font-bold" aria-label="呼吸ガイド開始">▶ 開始</button>
+        <button onclick="stopBreath()" class="px-6 py-2 bg-gray-600 hover:bg-gray-500 rounded-lg" aria-label="停止">■ 停止</button>
+      </div>
+
+      <div id="breathInstructions" class="bg-gray-800 rounded-lg p-4 text-sm text-gray-300 text-left"></div>
+    </div>
+  </div>
+
+  <!-- Log Tab -->
+  <div id="tabContentLog" class="hidden fade-in">
+    <div class="max-w-2xl mx-auto">
+      <div class="bg-gray-800 rounded-xl p-5 mb-4 border border-gray-700">
+        <h3 class="font-bold text-purple-400 mb-3">セッション記録</h3>
+        <div class="grid grid-cols-2 gap-3 mb-3">
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">プロトコル</label>
+            <input id="logProtocol" placeholder="ボックス呼吸" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-sm" aria-label="プロトコル名">
+          </div>
+          <div>
+            <label class="text-xs text-gray-400 block mb-1">時間（分）</label>
+            <input id="logDuration" type="number" value="5" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-sm" aria-label="練習時間">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="text-xs text-gray-400 block mb-1">感想・メモ</label>
+          <textarea id="logNote" rows="2" placeholder="今日の調子・気づき..." class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-sm" aria-label="メモ"></textarea>
+        </div>
+        <button onclick="saveLog()" class="px-5 py-2 bg-purple-600 hover:bg-purple-500 rounded font-bold" aria-label="記録を保存">記録を保存</button>
+      </div>
+      <div id="logList" class="space-y-2 max-h-80 overflow-y-auto"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let boltInterval = null;
+let boltSeconds = 0;
+let boltRunning = false;
+let currentBolt = 20;
+
+let breathInterval = null;
+let breathRunning = false;
+let breathCycleCount = 0;
+let breathPhaseIndex = 0;
+let breathPhaseTimer = 0;
+
+const PROTOCOLS = {
+  endurance: [
+    {name:'ブテイコ 鼻呼吸制限', level:'初心者~', duration:'10分', description:'口を閉じ鼻だけで呼吸。呼吸量を意識的に減らしCO2耐性を高める。', steps:['楽な姿勢で座る','鼻から小さく吸う（2秒）','鼻からゆっくり吐く（3-4秒）','「少し息苦しい」と感じるペースを維持','10分間継続']},
+    {name:'歩きながら息止め（BOLT改善）', level:'中級者~', duration:'20分', description:'歩行中に鼻をつまみ、一定歩数を息止め。CO2耐性を段階的に上げる。', steps:['普通に歩きながら鼻呼吸','吐いた後、鼻をつまむ','5-10歩息止め','再開後の呼吸が落ち着くまで待つ','10回繰り返す']},
+  ],
+  sleep: [
+    {name:'4-7-8 呼吸（睡眠導入）', level:'全レベル', duration:'5分（就寝前）', description:'副交感神経を優位にし入眠を促進。長い呼気が弛緩反応を引き起こす。', steps:['4秒で吸う（鼻）','7秒間息を止める','8秒かけてゆっくり吐く（口）','4サイクル繰り返す','そのまま就寝']},
+    {name:'コヒーレント呼吸', level:'全レベル', duration:'10-20分', description:'5秒吸い5秒吐く（1分間6回呼吸）で自律神経バランスを最適化。', steps:['楽に横になる','5秒で静かに吸う','5秒でゆっくり吐く','メトロノームを使うと効果的','20分継続で最大効果']},
+  ],
+  stress: [
+    {name:'ボックス呼吸（4-4-4-4）', level:'全レベル', duration:'5-10分', description:'均等な4フェーズで神経系を落ち着かせる。米軍特殊部隊も採用する実績ある技法。', steps:['4秒吸う','4秒息を止める','4秒吐く','4秒息を止める','5-10分繰り返す']},
+    {name:'生理的ため息（Physiological Sigh）', level:'全レベル', duration:'即効（1-2分）', description:'深い息切れの後に鼻から二度吸いし、長く吐く。最速でストレスを下げる科学的に証明された技法。', steps:['鼻から深く吸う','さらに鼻から短く追加で吸う（肺を完全に満たす）','口からゆっくり長く吐く（6-8秒）','2-3回繰り返す','必要な時にいつでも使える']},
+  ]
+};
+
+function showTab(tab) {
+  ['bolt','protocol','guide','log'].forEach(t => {
+    document.getElementById('tabContent' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== tab);
+    const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+    btn.className = t === tab
+      ? 'px-5 py-2 rounded-full bg-green-600 font-bold'
+      : 'px-5 py-2 rounded-full bg-gray-700 hover:bg-gray-600';
+    btn.setAttribute('aria-selected', t === tab);
+  });
+  if (tab === 'protocol') renderProtocols();
+  if (tab === 'log') renderLog();
+  if (tab === 'guide') initBreath();
+}
+
+function startBolt() {
+  boltSeconds = 0;
+  boltRunning = true;
+  document.getElementById('boltStartBtn').disabled = true;
+  document.getElementById('boltStopBtn').disabled = false;
+  document.getElementById('boltResult').classList.add('hidden');
+  boltInterval = setInterval(() => {
+    boltSeconds += 0.1;
+    document.getElementById('boltTimer').textContent = boltSeconds.toFixed(1);
+  }, 100);
+}
+
+function stopBolt() {
+  if (!boltRunning) return;
+  clearInterval(boltInterval);
+  boltRunning = false;
+  document.getElementById('boltStartBtn').disabled = false;
+  document.getElementById('boltStopBtn').disabled = true;
+  currentBolt = Math.round(boltSeconds);
+  document.getElementById('boltInput').value = currentBolt;
+  showBoltResult(currentBolt);
+}
+
+function showBoltResult(score) {
+  const result = document.getElementById('boltResult');
+  result.classList.remove('hidden');
+  document.getElementById('boltScore').textContent = `BOLT: ${score}秒`;
+  let interpret;
+  if (score < 10) interpret = '非常に低い。鼻呼吸習慣化から始めましょう。';
+  else if (score < 20) interpret = '低め。ブテイコ法で基礎CO2耐性を高めましょう。';
+  else if (score < 30) interpret = '普通。中級プロトコルで30秒台を目指しましょう。';
+  else if (score < 40) interpret = '良好。高度なトレーニングで最適化できます。';
+  else interpret = '優秀なアスリートレベル！高強度のプロトコルに挑戦。';
+  document.getElementById('boltInterpret').textContent = interpret;
+  saveBoltScore(score);
+}
+
+function setBoltManual() {
+  const val = parseInt(document.getElementById('boltManual').value);
+  if (val > 0) { currentBolt = val; document.getElementById('boltInput').value = val; showBoltResult(val); }
+}
+
+function saveBoltScore(score) {
+  const history = JSON.parse(localStorage.getItem('boltHistory') || '[]');
+  history.unshift({date: new Date().toLocaleDateString('ja-JP'), score});
+  if (history.length > 30) history.pop();
+  localStorage.setItem('boltHistory', JSON.stringify(history));
+}
+
+function renderProtocols() {
+  const goal = document.getElementById('fitnessGoal').value;
+  const bolt = parseInt(document.getElementById('boltInput').value) || 20;
+  const list = document.getElementById('protocolList');
+  list.innerHTML = '';
+  const all = [...(PROTOCOLS[goal] || [])];
+  all.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'bg-gray-800 rounded-xl p-5 border border-green-900';
+    div.innerHTML = `
+      <div class="flex justify-between items-start mb-2">
+        <h3 class="font-bold text-green-300 text-lg">${p.name}</h3>
+        <div class="text-xs text-gray-400 text-right"><div>${p.level}</div><div>${p.duration}</div></div>
+      </div>
+      <p class="text-gray-300 text-sm mb-3">${p.description}</p>
+      <ol class="list-decimal list-inside space-y-1 text-sm text-gray-400">
+        ${p.steps.map(s => `<li>${s}</li>`).join('')}
+      </ol>
+    `;
+    list.appendChild(div);
+  });
+}
+
+// Breathing animation
+const BREATH_PATTERNS = {
+  box: { name:'ボックス呼吸', phases:[{name:'吸う',dur:4},{name:'止める',dur:4},{name:'吐く',dur:4},{name:'止める',dur:4}] },
+  '478': { name:'4-7-8', phases:[{name:'吸う',dur:4},{name:'止める',dur:7},{name:'吐く',dur:8}] },
+  buteyko: { name:'ブテイコ', phases:[{name:'小さく吸う',dur:2},{name:'ゆっくり吐く',dur:4},{name:'放松',dur:2}] },
+  coherent: { name:'コヒーレント', phases:[{name:'吸う',dur:5},{name:'吐く',dur:5}] },
+};
+
+let currentPattern = null;
+
+function initBreath() {
+  stopBreath();
+  const sel = document.getElementById('breathSelect').value;
+  currentPattern = BREATH_PATTERNS[sel];
+  const instr = {
+    box:'4秒吸って、4秒止めて、4秒吐いて、4秒止める。ストレス軽減に効果的。',
+    '478':'4秒吸い、7秒止め、8秒吐く。副交感神経を強力に刺激し睡眠を誘う。',
+    buteyko:'鼻から小さく吸い、ゆっくり吐く。呼吸量を減らしCO2耐性を高める。',
+    coherent:'5秒吸い5秒吐く（1分間6呼吸）。自律神経バランスを最適化。'
+  }[sel];
+  document.getElementById('breathInstructions').textContent = instr;
+  document.getElementById('breathPhase').textContent = '準備完了';
+  document.getElementById('breathCount').textContent = '▶';
+  breathCycleCount = 0;
+  breathPhaseIndex = 0;
+}
+
+function startBreath() {
+  if (breathRunning) return;
+  breathRunning = true;
+  breathPhaseIndex = 0;
+  breathPhaseTimer = 0;
+  runBreathPhase();
+}
+
+function runBreathPhase() {
+  if (!breathRunning || !currentPattern) return;
+  const phase = currentPattern.phases[breathPhaseIndex];
+  document.getElementById('breathPhase').textContent = phase.name;
+  const circle = document.getElementById('breathCircleAnim');
+
+  // Animate circle
+  const isInhale = phase.name.includes('吸');
+  const isExhale = phase.name.includes('吐');
+  if (isInhale) circle.setAttribute('r', '90');
+  else if (isExhale) circle.setAttribute('r', '50');
+  // else keep
+
+  let countdown = phase.dur;
+  document.getElementById('breathCount').textContent = countdown;
+
+  breathInterval = setInterval(() => {
+    countdown--;
+    document.getElementById('breathCount').textContent = Math.max(0, countdown);
+    if (countdown <= 0) {
+      clearInterval(breathInterval);
+      breathPhaseIndex++;
+      if (breathPhaseIndex >= currentPattern.phases.length) {
+        breathPhaseIndex = 0;
+        breathCycleCount++;
+        document.getElementById('breathCycle').textContent = `サイクル: ${breathCycleCount}`;
+      }
+      if (breathRunning) runBreathPhase();
+    }
+  }, 1000);
+}
+
+function stopBreath() {
+  breathRunning = false;
+  clearInterval(breathInterval);
+  if (document.getElementById('breathPhase')) {
+    document.getElementById('breathPhase').textContent = '停止';
+    document.getElementById('breathCount').textContent = '-';
+  }
+  const circle = document.getElementById('breathCircleAnim');
+  if (circle) circle.setAttribute('r', '70');
+}
+
+function saveLog() {
+  const protocol = document.getElementById('logProtocol').value.trim();
+  const duration = document.getElementById('logDuration').value;
+  const note = document.getElementById('logNote').value.trim();
+  if (!protocol) return;
+  const logs = JSON.parse(localStorage.getItem('breathLogs') || '[]');
+  logs.unshift({date: new Date().toLocaleDateString('ja-JP'), protocol, duration, note});
+  if (logs.length > 50) logs.pop();
+  localStorage.setItem('breathLogs', JSON.stringify(logs));
+  document.getElementById('logProtocol').value = '';
+  document.getElementById('logNote').value = '';
+  renderLog();
+}
+
+function renderLog() {
+  const logs = JSON.parse(localStorage.getItem('breathLogs') || '[]');
+  const list = document.getElementById('logList');
+  list.innerHTML = '';
+  if (!logs.length) { list.innerHTML = '<div class="text-gray-500 text-sm">記録がありません</div>'; return; }
+  logs.forEach(l => {
+    const div = document.createElement('div');
+    div.className = 'bg-gray-800 rounded p-3 border border-gray-700 text-sm';
+    div.innerHTML = `<div class="flex justify-between mb-1"><span class="font-bold text-green-400">${l.protocol}</span><span class="text-gray-400">${l.date}</span></div><div class="flex gap-3 text-gray-300"><span>${l.duration}分</span>${l.note ? `<span class="text-gray-400">${l.note}</span>` : ''}</div>`;
+    list.appendChild(div);
+  });
+}
+
+initBreath();
+</script>
+</body>
+</html>
